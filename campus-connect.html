@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Campus Connect — Student Result Management</title>
+  <style>
+    :root{--accent:#2563eb;--muted:#6b7280;--bg:#f8fafc;--card:#ffffff}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;margin:0;background:var(--bg);color:#0f172a}
+    header{background:linear-gradient(90deg,var(--accent),#7c3aed);color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
+    .brand{font-weight:700;font-size:20px;display:flex;gap:12px;align-items:center}
+    nav{display:flex;gap:12px}
+    nav a{color:rgba(255,255,255,0.95);text-decoration:none;padding:8px 10px;border-radius:8px;transition:all .18s}
+    nav a:hover{transform:translateY(-2px);background:rgba(255,255,255,0.08)}
+    .container{max-width:1100px;margin:22px auto;padding:16px}
+
+    /* layout */
+    .grid{display:grid;grid-template-columns:240px 1fr;gap:18px}
+    aside{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    main{min-height:60vh}
+
+    .sidebar-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+    .sidebar-list button{background:transparent;border:0;padding:10px;text-align:left;border-radius:8px;cursor:pointer;font-weight:600;color:#0f172a}
+    .sidebar-list button.active{background:linear-gradient(90deg,rgba(37,99,235,0.12),rgba(124,58,237,0.06))}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    h2{margin:0 0 14px 0}
+
+    form{display:grid;gap:10px}
+    label{font-size:13px;color:var(--muted)}
+    input[type=text], select, input[type=password], input[type=number], input[type=tel]{padding:10px;border-radius:8px;border:1px solid #e6edf3}
+    .row{display:flex;gap:10px}
+    .row .col{flex:1}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #eef2f7;text-align:left;font-size:14px}
+    th{background:#fbfdff;font-weight:700}
+    .btn{display:inline-block;padding:8px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-ghost{background:transparent;border:1px solid #e6edf3}
+    .btn-danger{background:#ef4444;color:#fff}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media (max-width:900px){.grid{grid-template-columns:1fr;}.brand{font-size:18px}nav{display:none}}
+
+    /* subtle hover */
+    .btn:hover{transform:translateY(-2px)}
+
+    /* small helpers */
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .flex{display:flex;gap:8px;align-items:center}
+    .tag{padding:6px 8px;border-radius:999px;background:#f1f5f9;font-size:13px}
+    .danger{color:#b91c1c}
+
+    /* login screen */
+    .center-card{max-width:420px;margin:40px auto}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Campus Connect <span style="font-size:12px;opacity:.9">(Student Result Management)</span></div>
+    <nav id="topNav">
+      <a href="#" data-section="home">Home</a>
+      <a href="#" data-section="students">Students</a>
+      <a href="#" data-section="subjects">Subjects</a>
+      <a href="#" data-section="marks">Marks</a>
+      <a href="#" data-section="reports">Reports</a>
+      <a href="#" data-section="login">Login</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <aside>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div>
+            <div class="muted">Logged in as</div>
+            <div id="currentUser" style="font-weight:700">(not logged in)</div>
+          </div>
+          <div>
+            <button id="logoutBtn" class="btn btn-ghost" style="display:none">Logout</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:12px">
+          <div style="margin-bottom:8px;font-weight:700">Class / Batch</div>
+          <div class="row">
+            <select id="classSelect"></select>
+            <button id="addClassBtn" class="btn btn-primary">+ Add</button>
+          </div>
+          <div class="muted" style="margin-top:8px">Each class keeps its own students, subjects & marks. Multiple teachers can have separate accounts.</div>
+        </div>
+
+        <div>
+          <ul class="sidebar-list" id="sidebarNav">
+            <li><button data-section="home" class="active">Dashboard</button></li>
+            <li><button data-section="students">Students</button></li>
+            <li><button data-section="subjects">Subjects</button></li>
+            <li><button data-section="marks">Marks</button></li>
+            <li><button data-section="reports">Reports</button></li>
+            <li><button data-section="login">Login / Teachers</button></li>
+          </ul>
+        </div>
+      </aside>
+
+      <main>
+        <!-- HOME -->
+        <section id="home" class="card section" style="display:block">
+          <div class="topbar">
+            <h2>Welcome to Campus Connect</h2>
+            <div class="flex"><div class="tag">Local (no backend)</div></div>
+          </div>
+          <p class="muted">Use the left menu to manage students, subjects, marks and to generate reports. Create teacher accounts on the Login page. Data is stored in your browser's localStorage and is isolated per teacher and per class.</p>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
+            <div class="card">
+              <h3>Quick Stats</h3>
+              <div id="quickStats" class="muted">No data yet</div>
+            </div>
+            <div class="card">
+              <h3>Actions</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-primary" data-section="students">Manage Students</button>
+                <button class="btn btn-primary" data-section="subjects">Manage Subjects</button>
+                <button class="btn btn-primary" data-section="marks">Enter Marks</button>
+                <button class="btn btn-primary" data-section="reports">View Reports</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STUDENTS -->
+        <section id="students" class="card section" style="display:none">
+          <h2>Students</h2>
+          <form id="studentForm">
+            <div class="row">
+              <div class="col"><label>Name<input type="text" id="stuName" required></label></div>
+              <div class="col"><label>Roll No<input type="text" id="stuRoll" required></label></div>
+            </div>
+            <div class="row">
+              <div class="col"><label>Year<input type="text" id="stuYear" placeholder="e.g. 1st Year"></label></div>
+              <div class="col"><label>Contact<input type="tel" id="stuContact"></label></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button type="submit" class="btn btn-primary">Save Student</button>
+              <button type="button" id="studentClear" class="btn btn-ghost">Clear</button>
+            </div>
+          </form>
+
+          <div style="margin-top:12px;overflow:auto">
+            <table id="studentsTable">
+              <thead><tr><th>Name</th><th>Roll</th><th>Year</th><th>Contact</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- SUBJECTS -->
+        <section id="subjects" class="card section" style="display:none">
+          <h2>Subjects</h2>
+          <form id="subjectForm">
+            <div class="row">
+              <div class="col"><label>Subject ID<input type="text" id="subId" required></label></div>
+              <div class="col"><label>Name<input type="text" id="subName" required></label></div>
+            </div>
+            <div class="row">
+              <div class="col"><label>Semester<select id="subSem"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+              <div class="col"></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn btn-primary" type="submit">Save Subject</button>
+              <button type="button" id="subjectClear" class="btn btn-ghost">Clear</button>
+            </div>
+          </form>
+
+          <div style="margin-top:12px;overflow:auto">
+            <table id="subjectsTable">
+              <thead><tr><th>Subject ID</th><th>Name</th><th>Semester</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- MARKS -->
+        <section id="marks" class="card section" style="display:none">
+          <h2>Marks Entry</h2>
+          <form id="marksForm">
+            <div class="row">
+              <div class="col"><label>Student Roll No<select id="marksRoll"></select></label></div>
+              <div class="col"><label>Subject<select id="marksSub"></select></label></div>
+            </div>
+            <div class="row">
+              <div class="col"><label>Marks<input type="number" id="marksValue" min="0" max="100" required></label></div>
+              <div class="col"></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn btn-primary" type="submit">Save Marks</button>
+              <button type="button" id="marksClear" class="btn btn-ghost">Clear</button>
+            </div>
+          </form>
+
+          <div style="margin-top:12px;overflow:auto">
+            <table id="marksTable">
+              <thead><tr><th>Roll</th><th>Subject</th><th>Marks</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="reports" class="card section" style="display:none">
+          <h2>Reports</h2>
+          <div class="muted" style="margin-bottom:10px">Pass mark = 40 (configurable in code). Shows total, average & status per student.</div>
+          <div style="overflow:auto">
+            <table id="reportsTable">
+              <thead><tr><th>Roll</th><th>Name</th><th>Total</th><th>Average</th><th>Result</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- LOGIN / TEACHERS -->
+        <section id="login" class="card section" style="display:none">
+          <div class="center-card card">
+            <h2>Teacher Login / Register</h2>
+            <form id="authForm">
+              <label>Username<input type="text" id="authUser" required></label>
+              <label>Password<input type="password" id="authPass" required></label>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn btn-primary" type="submit">Login</button>
+                <button type="button" id="registerBtn" class="btn btn-ghost">Register</button>
+              </div>
+            </form>
+            <div style="margin-top:10px" class="muted">Register creates a teacher account stored locally. Each teacher has separate classes & data.</div>
+            <div style="margin-top:8px">
+              <strong>Teachers</strong>
+              <div id="teachersList" class="muted"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- Data model in localStorage ----------
+       store key: 'campus_connect_teachers' -> array of teachers
+       teacher = { username, password, classes: [ {id, name, students:[], subjects:[], marks:[]} ] }
+       student = {name, roll, year, contact}
+       subject = {id, name, semester}
+       mark = {roll, subjectId, marks}
+    */
+
+    const STORE_KEY = 'campus_connect_teachers_v1';
+    let teachers = [];
+    let currentTeacher = null; // username
+    let currentClassId = null;
+
+    function load() {
+      const raw = localStorage.getItem(STORE_KEY);
+      teachers = raw ? JSON.parse(raw) : [];
+    }
+    function save() { localStorage.setItem(STORE_KEY, JSON.stringify(teachers)); }
+
+    // helper to find teacher object
+    function getTeacher(username){ return teachers.find(t=>t.username===username); }
+
+    // current context helper
+    function ctx(){ if(!currentTeacher) return null; const t = getTeacher(currentTeacher); if(!t) return null; const cls = t.classes.find(c=>c.id===currentClassId); return {t, cls}; }
+
+    // init
+    load();
+
+    // UI refs
+    const sections = document.querySelectorAll('.section');
+    const sidebarBtns = document.querySelectorAll('#sidebarNav button');
+    const topNavLinks = document.querySelectorAll('nav a[data-section]');
+
+    function showSection(id){ sections.forEach(s=>s.id===id? s.style.display='block' : s.style.display='none');
+      sidebarBtns.forEach(b=>b.dataset.section===id? b.classList.add('active') : b.classList.remove('active'));
+      document.querySelectorAll('nav a').forEach(a=> a.dataset.section===id? a.classList.add('active') : a.classList.remove('active'));
+      renderContext();
+    }
+
+    sidebarBtns.forEach(b=> b.addEventListener('click', ()=> showSection(b.dataset.section)));
+    topNavLinks.forEach(a=> a.addEventListener('click', (e)=>{ e.preventDefault(); showSection(a.dataset.section); }));
+    document.querySelectorAll('.card .btn[data-section]').forEach(btn=> btn.addEventListener('click', ()=> showSection(btn.dataset.section)));
+
+    // Teacher auth & classes
+    const authForm = document.getElementById('authForm');
+    const registerBtn = document.getElementById('registerBtn');
+    const teachersList = document.getElementById('teachersList');
+    const currentUser = document.getElementById('currentUser');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    function renderTeachers(){ teachersList.innerHTML = teachers.length? teachers.map(t=>t.username).join(', ') : '<span class="muted">No teachers yet</span>' }
+    function renderClassOptions(){ const sel = document.getElementById('classSelect'); sel.innerHTML=''; const c = ctx(); if(!c){ sel.innerHTML='<option>(no class)</option>'; return; } c.t.classes.forEach(cl=>{ const opt = document.createElement('option'); opt.value=cl.id; opt.textContent=cl.name; if(cl.id===currentClassId) opt.selected=true; sel.appendChild(opt); }); }
+
+    document.getElementById('addClassBtn').addEventListener('click', ()=>{ if(!currentTeacher){ alert('Login as a teacher to add a class.'); showSection('login'); return;} const name = prompt('Class name (e.g. "CS-A 2025")'); if(!name) return; const teacher = getTeacher(currentTeacher); const id = 'cls_' + Date.now(); teacher.classes.push({id, name, students:[], subjects:[], marks:[]}); currentClassId = id; save(); renderContext(); });
+
+    logoutBtn.addEventListener('click', ()=>{ currentTeacher=null; currentClassId=null; renderContext(); });
+
+    authForm.addEventListener('submit', (e)=>{ e.preventDefault(); const u = document.getElementById('authUser').value.trim(); const p = document.getElementById('authPass').value; const t = getTeacher(u); if(!t || t.password!==p){ alert('Invalid username or password'); return; } currentTeacher = u; // pick first class if exists
+      currentClassId = (t.classes && t.classes.length)? t.classes[0].id : null; renderContext(); showSection('home'); });
+
+    registerBtn.addEventListener('click', ()=>{ const u = document.getElementById('authUser').value.trim(); const p = document.getElementById('authPass').value; if(!u||!p){ alert('Enter username and password to register'); return;} if(getTeacher(u)){ alert('User exists'); return;} teachers.push({username:u,password:p,classes:[]}); save(); load(); renderTeachers(); alert('Registered. Now click Login to sign in.'); });
+
+    // Students
+    const studentForm = document.getElementById('studentForm');
+    const stuName = document.getElementById('stuName');
+    const stuRoll = document.getElementById('stuRoll');
+    const stuYear = document.getElementById('stuYear');
+    const stuContact = document.getElementById('stuContact');
+    const studentsTableBody = document.querySelector('#studentsTable tbody');
+    let editingStudentRoll = null;
+
+    studentForm.addEventListener('submit', (e)=>{ e.preventDefault(); const c = ctx(); if(!c || !c.cls){ alert('Select or create a class and login first.'); showSection('login'); return;} const name = stuName.value.trim(); const roll = stuRoll.value.trim(); if(!name || !roll){ alert('Name and roll required'); return;} const existing = c.cls.students.find(s=>s.roll===roll);
+      if(editingStudentRoll){ // update
+        const st = c.cls.students.find(s=>s.roll===editingStudentRoll);
+        if(st){ st.name=name; st.roll=roll; st.year=stuYear.value; st.contact=stuContact.value; }
+        editingStudentRoll=null;
+      } else {
+        if(existing){ alert('A student with that roll already exists'); return; }
+        c.cls.students.push({name,roll,year:stuYear.value,contact:stuContact.value});
+      }
+      save(); studentForm.reset(); renderStudents(); renderMarksSelectors(); renderStats(); });
+
+    document.getElementById('studentClear').addEventListener('click', ()=>{ studentForm.reset(); editingStudentRoll=null; });
+
+    function renderStudents(){ const c = ctx(); studentsTableBody.innerHTML=''; if(!c || !c.cls) return; c.cls.students.forEach(s=>{ const tr = document.createElement('tr'); tr.innerHTML = `<td>${s.name}</td><td>${s.roll}</td><td>${s.year||''}</td><td>${s.contact||''}</td><td>
+      <button class="btn btn-ghost" data-roll="${s.roll}" data-act="edit">Edit</button>
+      <button class="btn btn-danger" data-roll="${s.roll}" data-act="delete">Delete</button>
+    </td>`; studentsTableBody.appendChild(tr); });
+
+      studentsTableBody.querySelectorAll('button').forEach(b=> b.addEventListener('click', (e)=>{ const act = b.dataset.act; const roll = b.dataset.roll; if(act==='edit'){ const s = ctx().cls.students.find(x=>x.roll===roll); stuName.value=s.name; stuRoll.value=s.roll; stuYear.value=s.year||''; stuContact.value=s.contact||''; editingStudentRoll=roll; showSection('students'); } else if(act==='delete'){ if(!confirm('Delete student and associated marks?')) return; const cl = ctx().cls; cl.students = cl.students.filter(x=>x.roll!==roll); cl.marks = cl.marks.filter(m=>m.roll!==roll); save(); renderStudents(); renderMarksTable(); renderMarksSelectors(); renderStats(); } }));
+    }
+
+    // Subjects
+    const subjectForm = document.getElementById('subjectForm');
+    const subId = document.getElementById('subId');
+    const subName = document.getElementById('subName');
+    const subSem = document.getElementById('subSem');
+    const subjectsTableBody = document.querySelector('#subjectsTable tbody');
+    let editingSubjectId = null;
+
+    subjectForm.addEventListener('submit',(e)=>{ e.preventDefault(); const c = ctx(); if(!c||!c.cls){ alert('Login and select class'); showSection('login'); return; } const id = subId.value.trim(); const name = subName.value.trim(); if(!id||!name){ alert('Enter subject id and name'); return;} if(editingSubjectId){ const s = c.cls.subjects.find(x=>x.id===editingSubjectId); if(s){ s.id=id; s.name=name; s.semester=subSem.value; } editingSubjectId=null; } else { if(c.cls.subjects.find(x=>x.id===id)){ alert('Subject id exists'); return; } c.cls.subjects.push({id,name,semester:subSem.value}); }
+      save(); subjectForm.reset(); renderSubjects(); renderMarksSelectors(); renderStats(); });
+
+    document.getElementById('subjectClear').addEventListener('click', ()=>{ subjectForm.reset(); editingSubjectId=null; });
+
+    function renderSubjects(){ const c = ctx(); subjectsTableBody.innerHTML=''; if(!c||!c.cls) return; c.cls.subjects.forEach(s=>{ const tr = document.createElement('tr'); tr.innerHTML=`<td>${s.id}</td><td>${s.name}</td><td>${s.semester}</td><td>
+      <button class="btn btn-ghost" data-id="${s.id}" data-act="edit">Edit</button>
+      <button class="btn btn-danger" data-id="${s.id}" data-act="delete">Delete</button>
+    </td>`; subjectsTableBody.appendChild(tr); });
+
+    subjectsTableBody.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=>{ const act=b.dataset.act; const id=b.dataset.id; if(act==='edit'){ const s = ctx().cls.subjects.find(x=>x.id===id); subId.value=s.id; subName.value=s.name; subSem.value=s.semester; editingSubjectId=id; showSection('subjects'); } else if(act==='delete'){ if(!confirm('Delete subject and associated marks?')) return; const cl = ctx().cls; cl.subjects = cl.subjects.filter(x=>x.id!==id); cl.marks = cl.marks.filter(m=>m.subjectId!==id); save(); renderSubjects(); renderMarksTable(); renderMarksSelectors(); renderStats(); } }));
+    }
+
+    // Marks
+    const marksForm = document.getElementById('marksForm');
+    const marksRollSelect = document.getElementById('marksRoll');
+    const marksSubSelect = document.getElementById('marksSub');
+    const marksValue = document.getElementById('marksValue');
+    const marksTableBody = document.querySelector('#marksTable tbody');
+    let editingMarkIndex = null;
+
+    marksForm.addEventListener('submit',(e)=>{ e.preventDefault(); const c = ctx(); if(!c||!c.cls){ alert('Login and select class'); showSection('login'); return; } const roll = marksRollSelect.value; const subjectId = marksSubSelect.value; const m = Number(marksValue.value); if(!roll||!subjectId||isNaN(m)){ alert('Fill all'); return; } // allow only one entry per roll+subject -> update if exists
+      const idx = c.cls.marks.findIndex(x=>x.roll===roll && x.subjectId===subjectId);
+      if(idx>=0){ c.cls.marks[idx].marks = m; } else { c.cls.marks.push({roll,subjectId,marks:m}); }
+      save(); marksForm.reset(); renderMarksTable(); renderReports(); renderStats(); });
+
+    document.getElementById('marksClear').addEventListener('click', ()=>{ marksForm.reset(); editingMarkIndex=null; });
+
+    function renderMarksSelectors(){ const c = ctx(); marksRollSelect.innerHTML=''; marksSubSelect.innerHTML=''; if(!c||!c.cls) return; c.cls.students.forEach(s=>{ const opt=document.createElement('option'); opt.value=s.roll; opt.textContent=`${s.roll} — ${s.name}`; marksRollSelect.appendChild(opt); }); c.cls.subjects.forEach(s=>{ const opt=document.createElement('option'); opt.value=s.id; opt.textContent=`${s.id} — ${s.name}`; marksSubSelect.appendChild(opt); }); }
+
+    function renderMarksTable(){ marksTableBody.innerHTML=''; const c = ctx(); if(!c||!c.cls) return; c.cls.marks.forEach((m,i)=>{ const subj = c.cls.subjects.find(s=>s.id===m.subjectId); const tr = document.createElement('tr'); tr.innerHTML=`<td>${m.roll}</td><td>${subj? subj.name : m.subjectId}</td><td>${m.marks}</td><td>
+      <button class="btn btn-ghost" data-i="${i}" data-act="edit">Edit</button>
+      <button class="btn btn-danger" data-i="${i}" data-act="delete">Delete</button>
+    </td>`; marksTableBody.appendChild(tr); });
+
+    marksTableBody.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=>{ const act=b.dataset.act; const i=Number(b.dataset.i); if(act==='edit'){ const c=ctx(); const m=c.cls.marks[i]; marksRollSelect.value=m.roll; marksSubSelect.value=m.subjectId; marksValue.value=m.marks; showSection('marks'); } else if(act==='delete'){ if(!confirm('Delete this mark?')) return; const c=ctx(); c.cls.marks.splice(i,1); save(); renderMarksTable(); renderReports(); renderStats(); } }));
+    }
+
+    // Reports
+    const reportsTableBody = document.querySelector('#reportsTable tbody');
+    const PASS_MARK = 40;
+    function renderReports(){ reportsTableBody.innerHTML=''; const c = ctx(); if(!c||!c.cls) return; const cls = c.cls; // compute per student
+      cls.students.forEach(s=>{ const stuMarks = cls.marks.filter(m=>m.roll===s.roll); const total = stuMarks.reduce((a,b)=>a+b.marks,0); const avg = stuMarks.length? (total/stuMarks.length).toFixed(2) : 0; const status = (stuMarks.length && stuMarks.every(m=>m.marks>=PASS_MARK))? 'PASS' : 'FAIL'; const tr = document.createElement('tr'); tr.innerHTML = `<td>${s.roll}</td><td>${s.name}</td><td>${total}</td><td>${avg}</td><td style="font-weight:700;color:${status==='PASS'? 'green':'#b91c1c'}">${status}</td>`; reportsTableBody.appendChild(tr); }); }
+
+    // quick stats
+    function renderStats(){ const el = document.getElementById('quickStats'); const c = ctx(); if(!c||!c.cls){ el.innerHTML='No teacher or class selected.'; return;} const cls=c.cls; const students = cls.students.length; const subjects = cls.subjects.length; const marks = cls.marks.length; el.innerHTML=`<strong>${students}</strong> students • <strong>${subjects}</strong> subjects • <strong>${marks}</strong> marks entries`; }
+
+    // render marks selectors etc based on context change
+    function renderContext(){ load(); renderTeachers(); const userSpan = document.getElementById('currentUser'); if(currentTeacher){ userSpan.textContent=currentTeacher; logoutBtn.style.display='inline-block'; } else { userSpan.textContent='(not logged in)'; logoutBtn.style.display='none'; }
+      // if current teacher removed, clear
+      if(currentTeacher && !getTeacher(currentTeacher)){ currentTeacher = null; currentClassId=null; }
+      // ensure currentClassId exists for teacher
+      if(currentTeacher){ const t = getTeacher(currentTeacher); if(t && (!t.classes.find(c=>c.id===currentClassId))) currentClassId = t.classes.length? t.classes[0].id : null; }
+
+      renderClassOptions(); renderStudents(); renderSubjects(); renderMarksSelectors(); renderMarksTable(); renderReports(); renderStats(); }
+
+    // class select change
+    document.getElementById('classSelect').addEventListener('change', (e)=>{ currentClassId = e.target.value; renderContext(); });
+
+    // when page loads, pick first teacher if any (optional)
+    if(teachers.length && !currentTeacher){ /* no-op - require explicit login */ }
+
+    // initial render
+    renderContext();
+
+    // small convenience: keyboard shortcuts (optional)
+    window.addEventListener('keydown', (e)=>{
+      if(e.altKey && e.key==='1') showSection('home');
+      if(e.altKey && e.key==='2') showSection('students');
+      if(e.altKey && e.key==='3') showSection('subjects');
+      if(e.altKey && e.key==='4') showSection('marks');
+      if(e.altKey && e.key==='5') showSection('reports');
+    });
+
+    // Expose debug helper for advanced users
+    window.CAMPUS_DEBUG = {teachers, save, load};
+  </script>
+</body>
+</html>
